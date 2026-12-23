@@ -12,7 +12,6 @@ use oxc_syntax::{
     identifier::is_identifier_part,
     line_terminator::is_line_terminator,
     operator::{BinaryOperator, UnaryOperator},
-    symbol::SymbolFlags,
 };
 
 use crate::{
@@ -32,7 +31,8 @@ fn no_typeof_undefined_diagnostic(span: Span) -> OxcDiagnostic {
 #[serde(rename_all = "camelCase", default, deny_unknown_fields)]
 pub struct NoTypeofUndefined {
     /// If set to `true`, also report `typeof x === "undefined"` when `x` may be a global
-    /// variable that is not declared (commonly checked via `typeof foo === "undefined"`).
+    /// variable that is not declared (commonly checked via `typeof foo === "undefined"`), or
+    /// that is only declared with `declare`.
     check_global_variables: bool,
 }
 
@@ -57,8 +57,8 @@ declare_oxc_lint!(
     /// foo === undefined;
     /// ```
     ///
-    /// Variables that are only declared with `declare` are ignored, because they may not exist
-    /// at runtime:
+    /// Variables that are only declared with `declare` are ignored by default, because they may
+    /// not exist at runtime:
     /// ```typescript
     /// declare const __DEV__: boolean;
     /// typeof __DEV__ === 'undefined';
@@ -97,19 +97,13 @@ impl Rule for NoTypeofUndefined {
             return;
         }
 
-        let operand = unary_expr.argument.get_inner_expression();
+        let may_not_exist = may_not_exist(&unary_expr.argument, ctx);
 
-        if is_ambient_variable(operand, ctx) {
+        if !self.check_global_variables && may_not_exist {
             return;
         }
 
-        let is_global_variable = is_global_variable(operand, ctx);
-
-        if !self.check_global_variables && is_global_variable {
-            return;
-        }
-
-        if is_global_variable {
+        if may_not_exist {
             ctx.diagnostic_with_suggestion(
                 no_typeof_undefined_diagnostic(bin_expr.span),
                 |fixer| generate_fix(fixer, node, bin_expr, unary_expr, operator, ctx),
@@ -126,39 +120,15 @@ impl Rule for NoTypeofUndefined {
     }
 }
 
-/// `declare const foo: unknown` emits no code, so `foo` may not exist at runtime. `typeof foo` is
-/// safe then, but `foo === undefined` throws a `ReferenceError`.
-///
-/// <https://github.com/sindresorhus/eslint-plugin-unicorn/blob/624467c6b86eb9e1ccfcce3ac690d9ee2ebd8dbe/rules/no-typeof-undefined.js#L26-L40>
-fn is_ambient_variable(operand: &Expression, ctx: &LintContext) -> bool {
-    const TYPE_ONLY: SymbolFlags =
-        SymbolFlags::Interface.union(SymbolFlags::TypeAlias).union(SymbolFlags::TypeParameter);
-
-    let Expression::Identifier(ident) = operand else {
-        return false;
-    };
-    let Some(symbol_id) = get_symbol_id_of_variable(ident, ctx) else {
+/// Whether `operand` is a variable that is not declared, or only with `declare`, which emits no code.
+/// `typeof foo` is safe then, but `foo === undefined` can throw a `ReferenceError`.
+fn may_not_exist(operand: &Expression, ctx: &LintContext) -> bool {
+    let Expression::Identifier(ident) = operand.get_inner_expression() else {
         return false;
     };
 
-    let scoping = ctx.scoping();
-    let redeclarations = scoping.symbol_redeclarations(symbol_id);
-    if redeclarations.is_empty() {
-        return scoping.symbol_flags(symbol_id).is_ambient();
-    }
-
-    redeclarations.iter().any(|declaration| declaration.flags.is_ambient())
-        && redeclarations.iter().all(|declaration| {
-            declaration.flags.is_ambient() || declaration.flags.intersects(TYPE_ONLY)
-        })
-}
-
-fn is_global_variable(operand: &Expression, ctx: &LintContext) -> bool {
-    let Expression::Identifier(ident) = operand else {
-        return false;
-    };
-
-    get_symbol_id_of_variable(ident, ctx).is_none()
+    get_symbol_id_of_variable(ident, ctx)
+        .is_none_or(|symbol_id| !ctx.scoping().has_runtime_declaration(symbol_id))
 }
 
 fn generate_fix<'a>(
@@ -169,7 +139,9 @@ fn generate_fix<'a>(
     operator: &str,
     ctx: &LintContext<'a>,
 ) -> RuleFix {
-    let typeof_end = unary_expr.span.start + 6;
+    const TYPEOF_LEN: u32 = 6;
+
+    let typeof_end = unary_expr.span.start + TYPEOF_LEN;
     let left_end = unary_expr.span.end;
     let right_start = bin_expr.right.span().start;
     let original_operator = bin_expr.operator.as_str();
@@ -191,12 +163,28 @@ fn generate_fix<'a>(
     let mut replacement =
         format!("{comments}{operand}{before_operator}{operator}{after_operator}undefined");
 
-    // `return`, `throw` and `yield` end at a line break, and a statement cannot start with these
-    // tokens.
-    let first_word = operand.split(|c| !is_identifier_part(c)).next().unwrap_or_default();
-    let needs_parentheses = comments.contains(is_line_terminator)
-        || first_char == '{'
-        || matches!(first_word, "async" | "class" | "function" | "let");
+    let start = bin_expr.span.start;
+    let parent = ctx
+        .nodes()
+        .ancestor_kinds(node.id())
+        .find(|kind| matches!(kind, AstKind::ExpressionStatement(_)) || kind.span().start != start);
+    let needs_parentheses = match parent {
+        // These end at a line break.
+        Some(
+            AstKind::ReturnStatement(_) | AstKind::ThrowStatement(_) | AstKind::YieldExpression(_),
+        ) => comments.contains(is_line_terminator),
+        // These cannot start with a token that also starts a block or a declaration.
+        Some(
+            AstKind::ExpressionStatement(_)
+            | AstKind::ExportDefaultDeclaration(_)
+            | AstKind::ArrowFunctionExpression(_)
+            | AstKind::ForStatement(_),
+        ) => {
+            let first_word = operand.split(|c| !is_identifier_part(c)).next().unwrap_or_default();
+            first_char == '{' || matches!(first_word, "async" | "class" | "function" | "let")
+        }
+        _ => false,
+    };
     if needs_parentheses {
         replacement = format!("({replacement})");
     }
@@ -253,10 +241,6 @@ fn test() {
         (r#"declare class Foo {} typeof Foo === "undefined";"#, None),
         (r#"declare enum Foo { A } typeof Foo === "undefined";"#, None),
         (r#"declare namespace Foo { function bar(): void; } typeof Foo === "undefined";"#, None),
-        (
-            r#"declare const foo: unknown; typeof foo === "undefined";"#,
-            Some(serde_json::json!([{ "checkGlobalVariables": true }])),
-        ),
         (r#"typeof (foo as unknown) === "undefined";"#, None),
         (r#"typeof foo<string> === "undefined";"#, None),
     ];
@@ -294,6 +278,10 @@ fn test() {
         (r#"declare const foo: { bar?: string }; typeof foo.bar === "undefined";"#, None),
         (
             r#"typeof (foo as unknown) === "undefined";"#,
+            Some(serde_json::json!([{ "checkGlobalVariables": true }])),
+        ),
+        (
+            r#"declare const foo: unknown; typeof foo === "undefined";"#,
             Some(serde_json::json!([{ "checkGlobalVariables": true }])),
         ),
     ];
@@ -362,6 +350,22 @@ fn test() {
         (
             "function foo(): void; function foo() {} typeof foo === 'undefined';",
             "function foo(): void; function foo() {} foo === undefined;",
+            None,
+        ),
+        (
+            r#"declare const foo: unknown; typeof foo === "undefined";"#,
+            r"declare const foo: unknown; foo === undefined;",
+            Some(serde_json::json!([{ "checkGlobalVariables": true }])),
+        ),
+        ("const foo = typeof {}.a === 'undefined';", "const foo = {}.a === undefined;", None),
+        (
+            "foo(typeof // comment\na.b === 'undefined');",
+            "foo(// comment\na.b === undefined);",
+            None,
+        ),
+        (
+            "function foo(a) { return (typeof // comment\na === 'undefined'); }",
+            "function foo(a) { return (// comment\na === undefined); }",
             None,
         ),
     ];
