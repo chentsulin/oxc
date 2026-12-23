@@ -5,195 +5,153 @@ source: crates/oxc_linter/src/tester.rs
   ⚠ unicorn(no-typeof-undefined): Compare with `undefined` directly instead of using `typeof`.
    ╭─[no_typeof_undefined.tsx:1:1]
  1 │ typeof a.b === "undefined"
-   · ──────
+   · ──────────────────────────
    ╰────
-  help: Switch to `… === undefined`.
+  help: Replace `typeof a.b === "undefined"` with `a.b === undefined`.
 
   ⚠ unicorn(no-typeof-undefined): Compare with `undefined` directly instead of using `typeof`.
    ╭─[no_typeof_undefined.tsx:1:1]
  1 │ typeof a.b !== "undefined"
-   · ──────
+   · ──────────────────────────
    ╰────
-  help: Switch to `… !== undefined`.
+  help: Replace `typeof a.b !== "undefined"` with `a.b !== undefined`.
 
   ⚠ unicorn(no-typeof-undefined): Compare with `undefined` directly instead of using `typeof`.
    ╭─[no_typeof_undefined.tsx:1:1]
  1 │ typeof a.b == "undefined"
-   · ──────
+   · ─────────────────────────
    ╰────
-  help: Switch to `… === undefined`.
+  help: Replace `typeof a.b == "undefined"` with `a.b === undefined`.
 
   ⚠ unicorn(no-typeof-undefined): Compare with `undefined` directly instead of using `typeof`.
    ╭─[no_typeof_undefined.tsx:1:1]
  1 │ typeof a.b != "undefined"
-   · ──────
+   · ─────────────────────────
    ╰────
-  help: Switch to `… !== undefined`.
+  help: Replace `typeof a.b != "undefined"` with `a.b !== undefined`.
 
   ⚠ unicorn(no-typeof-undefined): Compare with `undefined` directly instead of using `typeof`.
    ╭─[no_typeof_undefined.tsx:1:1]
  1 │ typeof a.b == 'undefined'
-   · ──────
+   · ─────────────────────────
    ╰────
-  help: Switch to `… === undefined`.
+  help: Replace `typeof a.b == 'undefined'` with `a.b === undefined`.
 
   ⚠ unicorn(no-typeof-undefined): Compare with `undefined` directly instead of using `typeof`.
    ╭─[no_typeof_undefined.tsx:1:10]
  1 │ let foo; typeof foo === "undefined"
-   ·          ──────
+   ·          ──────────────────────────
    ╰────
-  help: Switch to `… === undefined`.
+  help: Replace `typeof foo === "undefined"` with `foo === undefined`.
 
   ⚠ unicorn(no-typeof-undefined): Compare with `undefined` directly instead of using `typeof`.
    ╭─[no_typeof_undefined.tsx:1:16]
  1 │ const foo = 1; typeof foo === "undefined"
-   ·                ──────
+   ·                ──────────────────────────
    ╰────
-  help: Switch to `… === undefined`.
+  help: Replace `typeof foo === "undefined"` with `foo === undefined`.
 
   ⚠ unicorn(no-typeof-undefined): Compare with `undefined` directly instead of using `typeof`.
    ╭─[no_typeof_undefined.tsx:1:10]
  1 │ var foo; typeof foo === "undefined"
-   ·          ──────
+   ·          ──────────────────────────
    ╰────
-  help: Switch to `… === undefined`.
+  help: Replace `typeof foo === "undefined"` with `foo === undefined`.
 
   ⚠ unicorn(no-typeof-undefined): Compare with `undefined` directly instead of using `typeof`.
    ╭─[no_typeof_undefined.tsx:1:19]
  1 │ var foo; var foo; typeof foo === "undefined"
-   ·                   ──────
+   ·                   ──────────────────────────
    ╰────
-  help: Switch to `… === undefined`.
+  help: Replace `typeof foo === "undefined"` with `foo === undefined`.
 
   ⚠ unicorn(no-typeof-undefined): Compare with `undefined` directly instead of using `typeof`.
    ╭─[no_typeof_undefined.tsx:1:24]
  1 │ for (const foo of bar) typeof foo === "undefined";
-   ·                        ──────
+   ·                        ──────────────────────────
    ╰────
-  help: Switch to `… === undefined`.
+  help: Replace `typeof foo === "undefined"` with `foo === undefined`.
 
   ⚠ unicorn(no-typeof-undefined): Compare with `undefined` directly instead of using `typeof`.
    ╭─[no_typeof_undefined.tsx:1:17]
  1 │ function foo() {typeof foo === "undefined"}
-   ·                 ──────
+   ·                 ──────────────────────────
    ╰────
-  help: Switch to `… === undefined`.
+  help: Replace `typeof foo === "undefined"` with `foo === undefined`.
 
   ⚠ unicorn(no-typeof-undefined): Compare with `undefined` directly instead of using `typeof`.
    ╭─[no_typeof_undefined.tsx:1:20]
  1 │ function foo(bar) {typeof bar === "undefined"}
-   ·                    ──────
+   ·                    ──────────────────────────
    ╰────
-  help: Switch to `… === undefined`.
+  help: Replace `typeof bar === "undefined"` with `bar === undefined`.
 
   ⚠ unicorn(no-typeof-undefined): Compare with `undefined` directly instead of using `typeof`.
    ╭─[no_typeof_undefined.tsx:1:22]
  1 │ function foo({bar}) {typeof bar === "undefined"}
-   ·                      ──────
+   ·                      ──────────────────────────
    ╰────
-  help: Switch to `… === undefined`.
+  help: Replace `typeof bar === "undefined"` with `bar === undefined`.
 
   ⚠ unicorn(no-typeof-undefined): Compare with `undefined` directly instead of using `typeof`.
    ╭─[no_typeof_undefined.tsx:1:22]
  1 │ function foo([bar]) {typeof bar === "undefined"}
-   ·                      ──────
+   ·                      ──────────────────────────
    ╰────
-  help: Switch to `… === undefined`.
+  help: Replace `typeof bar === "undefined"` with `bar === undefined`.
 
   ⚠ unicorn(no-typeof-undefined): Compare with `undefined` directly instead of using `typeof`.
    ╭─[no_typeof_undefined.tsx:1:1]
  1 │ typeof foo.bar === "undefined"
-   · ──────
+   · ──────────────────────────────
    ╰────
-  help: Switch to `… === undefined`.
+  help: Replace `typeof foo.bar === "undefined"` with `foo.bar === undefined`.
 
   ⚠ unicorn(no-typeof-undefined): Compare with `undefined` directly instead of using `typeof`.
    ╭─[no_typeof_undefined.tsx:1:10]
  1 │ let foo; typeof foo === "undefined"
-   ·          ──────
+   ·          ──────────────────────────
    ╰────
-  help: Switch to `… === undefined`.
+  help: Replace `typeof foo === "undefined"` with `foo === undefined`.
 
   ⚠ unicorn(no-typeof-undefined): Compare with `undefined` directly instead of using `typeof`.
    ╭─[no_typeof_undefined.tsx:1:1]
  1 │ typeof foo === "undefined"
-   · ──────
+   · ──────────────────────────
    ╰────
-  help: Switch to `… === undefined`.
-
-  ⚠ unicorn(no-typeof-undefined): Compare with `undefined` directly instead of using `typeof`.
-   ╭─[no_typeof_undefined.tsx:1:1]
- 1 │ typeof a.b === `undefined`
-   · ──────
-   ╰────
-  help: Switch to `… === undefined`.
+  help: Replace `typeof foo === "undefined"` with `foo === undefined`.
 
   ⚠ unicorn(no-typeof-undefined): Compare with `undefined` directly instead of using `typeof`.
    ╭─[no_typeof_undefined.tsx:1:45]
  1 │ declare var foo: unknown; var foo: unknown; typeof foo === "undefined";
-   ·                                             ──────
+   ·                                             ──────────────────────────
    ╰────
-  help: Switch to `… === undefined`.
+  help: Replace `typeof foo === "undefined"` with `foo === undefined`.
 
   ⚠ unicorn(no-typeof-undefined): Compare with `undefined` directly instead of using `typeof`.
    ╭─[no_typeof_undefined.tsx:1:33]
  1 │ interface Foo {} const Foo = 1; typeof Foo === "undefined";
-   ·                                 ──────
+   ·                                 ──────────────────────────
    ╰────
-  help: Switch to `… === undefined`.
+  help: Replace `typeof Foo === "undefined"` with `Foo === undefined`.
 
   ⚠ unicorn(no-typeof-undefined): Compare with `undefined` directly instead of using `typeof`.
-   ╭─[no_typeof_undefined.tsx:1:24]
- 1 │ import foo from "foo"; typeof foo === "undefined";
-   ·                        ──────
+   ╭─[no_typeof_undefined.tsx:1:65]
+ 1 │ declare const foo: unknown; function bar(foo: unknown) { return typeof foo === "undefined"; }
+   ·                                                                 ──────────────────────────
    ╰────
-  help: Switch to `… === undefined`.
+  help: Replace `typeof foo === "undefined"` with `foo === undefined`.
 
   ⚠ unicorn(no-typeof-undefined): Compare with `undefined` directly instead of using `typeof`.
    ╭─[no_typeof_undefined.tsx:1:38]
  1 │ declare const foo: { bar?: string }; typeof foo.bar === "undefined";
-   ·                                      ──────
+   ·                                      ──────────────────────────────
    ╰────
-  help: Switch to `… === undefined`.
-
-  ⚠ unicorn(no-typeof-undefined): Compare with `undefined` directly instead of using `typeof`.
-   ╭─[no_typeof_undefined.tsx:1:65]
- 1 │ declare const foo: unknown; function bar(foo: unknown) { return typeof (foo as unknown) === "undefined"; }
-   ·                                                                 ──────
-   ╰────
-  help: Switch to `… === undefined`.
+  help: Replace `typeof foo.bar === "undefined"` with `foo.bar === undefined`.
 
   ⚠ unicorn(no-typeof-undefined): Compare with `undefined` directly instead of using `typeof`.
    ╭─[no_typeof_undefined.tsx:1:1]
- 1 │ typeof (undefinedVariableIdentifier as unknown) === "undefined";
-   · ──────
+ 1 │ typeof (foo as unknown) === "undefined";
+   · ───────────────────────────────────────
    ╰────
-  help: Switch to `… === undefined`.
-
-  ⚠ unicorn(no-typeof-undefined): Compare with `undefined` directly instead of using `typeof`.
-   ╭─[no_typeof_undefined.tsx:1:46]
- 1 │ function bar() { interface missing {} return typeof missing === "undefined"; }
-   ·                                              ──────
-   ╰────
-  help: Switch to `… === undefined`.
-
-  ⚠ unicorn(no-typeof-undefined): Compare with `undefined` directly instead of using `typeof`.
-   ╭─[no_typeof_undefined.tsx:1:32]
- 1 │ function* check(value) { yield typeof // keep
-   ·                                ──────
- 2 │ value === 'undefined'; }
-   ╰────
-
-  ⚠ unicorn(no-typeof-undefined): Compare with `undefined` directly instead of using `typeof`.
-   ╭─[no_typeof_undefined.tsx:1:39]
- 1 │ function* check(value, ready) { yield typeof /* keep
-   ·                                       ──────
- 2 │ */ value === 'undefined' && ready; }
-   ╰────
-
-  ⚠ unicorn(no-typeof-undefined): Compare with `undefined` directly instead of using `typeof`.
-   ╭─[no_typeof_undefined.tsx:1:27]
- 1 │ function* check() { yield typeof // keep
-   ·                           ──────
- 2 │ missing === 'undefined'; }
-   ╰────
+  help: Replace `typeof (foo as unknown) === "undefined"` with `(foo as unknown) === undefined`.
