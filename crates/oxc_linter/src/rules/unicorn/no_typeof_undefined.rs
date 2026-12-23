@@ -9,7 +9,7 @@ use oxc_syntax::operator::{BinaryOperator, UnaryOperator};
 
 use crate::{
     AstNode,
-    ast_util::get_declaration_of_variable,
+    ast_util::get_symbol_id_of_variable,
     context::LintContext,
     fixer::{RuleFix, RuleFixer},
     rule::{DefaultRuleConfig, Rule},
@@ -24,7 +24,8 @@ fn no_typeof_undefined_diagnostic(span: Span) -> OxcDiagnostic {
 #[serde(rename_all = "camelCase", default, deny_unknown_fields)]
 pub struct NoTypeofUndefined {
     /// If set to `true`, also report `typeof x === "undefined"` when `x` may be a global
-    /// variable that is not declared (commonly checked via `typeof foo === "undefined"`).
+    /// variable that is not declared (commonly checked via `typeof foo === "undefined"`), or
+    /// that is only declared with `declare`.
     check_global_variables: bool,
 }
 
@@ -82,13 +83,13 @@ impl Rule for NoTypeofUndefined {
             return;
         }
 
-        let is_global_variable = is_global_variable(&unary_expr.argument, ctx);
+        let may_not_exist = may_not_exist(&unary_expr.argument, ctx);
 
-        if !self.check_global_variables && is_global_variable {
+        if !self.check_global_variables && may_not_exist {
             return;
         }
 
-        if is_global_variable {
+        if may_not_exist {
             ctx.diagnostic_with_suggestion(
                 no_typeof_undefined_diagnostic(bin_expr.span),
                 |fixer| generate_fix(fixer, &unary_expr.argument, operator, bin_expr.span, ctx),
@@ -105,12 +106,15 @@ impl Rule for NoTypeofUndefined {
     }
 }
 
-fn is_global_variable<'a>(ident: &Expression<'a>, ctx: &LintContext<'a>) -> bool {
-    let Expression::Identifier(ident) = ident else {
+/// Whether `operand` is a variable that is not declared, or only with `declare`, which emits no code.
+/// `typeof foo` is safe then, but `foo === undefined` can throw a `ReferenceError`.
+fn may_not_exist(operand: &Expression, ctx: &LintContext) -> bool {
+    let Expression::Identifier(ident) = operand.get_inner_expression() else {
         return false;
     };
 
-    get_declaration_of_variable(ident, ctx).is_none()
+    get_symbol_id_of_variable(ident, ctx)
+        .is_none_or(|symbol_id| !ctx.scoping().has_runtime_declaration(symbol_id))
 }
 
 fn generate_fix<'a>(
@@ -145,6 +149,21 @@ fn test() {
         (r#""undefined" === typeof a.b"#, None),
         (r#"const UNDEFINED = "undefined"; typeof a.b === UNDEFINED"#, None),
         (r"typeof a.b === `undefined`", None),
+        (r#"declare const foo: unknown; typeof foo === "undefined""#, None),
+        (r#"declare let foo: unknown; typeof foo !== "undefined""#, None),
+        (r#"declare var foo: unknown; declare var foo: unknown; typeof foo === "undefined""#, None),
+        (
+            r#"declare const foo: unknown; function bar() { return typeof foo === "undefined"; }"#,
+            None,
+        ),
+        (r#"declare const foo: unknown; typeof (foo as unknown) === "undefined""#, None),
+        (r#"declare const foo: unknown; typeof foo! === "undefined""#, None),
+        (r#"interface Foo {} declare const Foo: unknown; typeof Foo === "undefined""#, None),
+        (r#"declare function foo(): void; typeof foo === "undefined""#, None),
+        (r#"declare class Foo {} typeof Foo === "undefined""#, None),
+        (r#"declare enum Foo { A } typeof Foo === "undefined""#, None),
+        (r#"declare namespace Foo { function bar(): void; } typeof Foo === "undefined""#, None),
+        (r#"typeof (foo as unknown) === "undefined""#, None),
     ];
 
     let fail = vec![
@@ -171,6 +190,17 @@ fn test() {
             r#"typeof foo === "undefined""#,
             Some(serde_json::json!([{ "checkGlobalVariables": true }])),
         ),
+        (r#"declare var foo: unknown; var foo: unknown; typeof foo === "undefined""#, None),
+        (
+            r#"declare const foo: unknown; function bar(foo: unknown) { return typeof foo === "undefined"; }"#,
+            None,
+        ),
+        (r#"declare const foo: { bar?: string }; typeof foo.bar === "undefined""#, None),
+        (r#"import foo from "foo"; typeof foo === "undefined""#, None),
+        (
+            r#"declare const foo: unknown; typeof foo === "undefined""#,
+            Some(serde_json::json!([{ "checkGlobalVariables": true }])),
+        ),
     ];
 
     let fix = vec![
@@ -186,6 +216,11 @@ fn test() {
         (
             r#"typeof foo === "undefined""#,
             r"foo === undefined",
+            Some(serde_json::json!([{ "checkGlobalVariables": true }])),
+        ),
+        (
+            r#"declare const foo: unknown; typeof foo === "undefined""#,
+            r"declare const foo: unknown; foo === undefined",
             Some(serde_json::json!([{ "checkGlobalVariables": true }])),
         ),
     ];
